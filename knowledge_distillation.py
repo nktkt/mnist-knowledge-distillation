@@ -49,6 +49,10 @@ MNIST_URLS = {
     ),
 }
 
+MNIST_MEAN = 0.1307
+MNIST_STD = 0.3081
+MNIST_BACKGROUND = -MNIST_MEAN / MNIST_STD
+
 
 @dataclass(frozen=True)
 class DistillationConfig:
@@ -93,8 +97,29 @@ class MNISTDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         # Standard MNIST normalization. Keep the cached dataset as uint8 and only
         # convert the requested sample, which avoids a large in-memory float copy.
         image = self.images[index].to(torch.float32).div_(255.0)
-        image = image.sub_(0.1307).div_(0.3081).unsqueeze(0)
+        image = image.sub_(MNIST_MEAN).div_(MNIST_STD).unsqueeze(0)
         return image, self.labels[index]
+
+
+def shift_image(
+    image: torch.Tensor,
+    dy: int,
+    dx: int,
+    fill_value: float = MNIST_BACKGROUND,
+) -> torch.Tensor:
+    """Translate an image without wrap-around, filling exposed pixels as black."""
+
+    shifted = torch.full_like(image, fill_value)
+    height, width = image.shape[-2:]
+    if abs(dy) >= height or abs(dx) >= width:
+        return shifted
+
+    source_y = slice(max(0, -dy), min(height, height - dy))
+    source_x = slice(max(0, -dx), min(width, width - dx))
+    target_y = slice(max(0, dy), min(height, height + dy))
+    target_x = slice(max(0, dx), min(width, width + dx))
+    shifted[..., target_y, target_x] = image[..., source_y, source_x]
+    return shifted
 
 
 class RandomShiftDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
@@ -116,15 +141,23 @@ class RandomShiftDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         dy, dx = torch.randint(
             -self.max_shift, self.max_shift + 1, size=(2,)
         ).tolist()
-        shifted = torch.zeros_like(image)
+        return shift_image(image, dy, dx), label
 
-        height, width = image.shape[-2:]
-        source_y = slice(max(0, -dy), min(height, height - dy))
-        source_x = slice(max(0, -dx), min(width, width - dx))
-        target_y = slice(max(0, dy), min(height, height + dy))
-        target_x = slice(max(0, dx), min(width, width + dx))
-        shifted[..., target_y, target_x] = image[..., source_y, source_x]
-        return shifted, label
+
+class FixedShiftDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
+    """Apply one deterministic translation, useful for robustness evaluation."""
+
+    def __init__(self, dataset: Dataset, dy: int, dx: int) -> None:
+        self.dataset = dataset
+        self.dy = dy
+        self.dx = dx
+
+    def __len__(self) -> int:
+        return len(self.dataset)
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
+        image, label = self.dataset[index]
+        return shift_image(image, self.dy, self.dx), label
 
 
 class MLP(nn.Module):

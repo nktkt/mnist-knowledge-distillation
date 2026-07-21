@@ -1,0 +1,735 @@
+{
+  "config": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "split_seed": 2026,
+    "validation_size": 10000,
+    "train_limit": 0,
+    "teacher_epochs": 10,
+    "student_epochs": 10,
+    "teacher_hidden": [
+      1200,
+      1200
+    ],
+    "student_hidden": [
+      64,
+      64
+    ],
+    "teacher_dropout": 0.5,
+    "max_shift": 2,
+    "temperature": 4.0,
+    "alpha": 0.9,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "num_workers": 0
+  },
+  "hypothesis": "KD from a shift-trained teacher improves mean accuracy over eight translated held-out test sets relative to hard-label training on clean images.",
+  "aggregate": {
+    "hard_clean": {
+      "clean_accuracy": {
+        "mean": 0.97136,
+        "sd": 0.000602494813255656,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.6691575000000001,
+        "sd": 0.005565873976744368,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.45716,
+        "sd": 0.025255553844649697,
+        "n": 5.0
+      },
+      "agreement_shift_teacher": {
+        "mean": 0.97024,
+        "sd": 0.0023071627597549683,
+        "n": 5.0
+      },
+      "kl_shift_teacher": {
+        "mean": 0.10176152680620551,
+        "sd": 0.010708179176561233,
+        "n": 5.0
+      },
+      "robustness_drop": {
+        "mean": 0.3022025,
+        "sd": 0.005626440093433865,
+        "n": 5.0
+      },
+      "cardinal_shift_accuracy": {
+        "mean": 0.77772,
+        "sd": 0.004537186628297299,
+        "n": 5.0
+      },
+      "diagonal_shift_accuracy": {
+        "mean": 0.560595,
+        "sd": 0.007724178758936108,
+        "n": 5.0
+      }
+    },
+    "hard_shift": {
+      "clean_accuracy": {
+        "mean": 0.9699800000000001,
+        "sd": 0.0011278297743897345,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.9500075,
+        "sd": 0.0028836093918906515,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.93414,
+        "sd": 0.00510568310806691,
+        "n": 5.0
+      },
+      "agreement_shift_teacher": {
+        "mean": 0.9729,
+        "sd": 0.0012247448713915742,
+        "n": 5.0
+      },
+      "kl_shift_teacher": {
+        "mean": 0.06893219209596514,
+        "sd": 0.0057056882827109575,
+        "n": 5.0
+      },
+      "robustness_drop": {
+        "mean": 0.01997250000000004,
+        "sd": 0.002485071050292146,
+        "n": 5.0
+      },
+      "cardinal_shift_accuracy": {
+        "mean": 0.958515,
+        "sd": 0.002198124200312612,
+        "n": 5.0
+      },
+      "diagonal_shift_accuracy": {
+        "mean": 0.9415,
+        "sd": 0.0036127811309294494,
+        "n": 5.0
+      }
+    },
+    "kd_plain": {
+      "clean_accuracy": {
+        "mean": 0.96822,
+        "sd": 0.0016053037095827127,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.660545,
+        "sd": 0.004579562274388238,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.45024000000000003,
+        "sd": 0.01879156725768236,
+        "n": 5.0
+      },
+      "agreement_shift_teacher": {
+        "mean": 0.9698599999999999,
+        "sd": 0.001735799527595264,
+        "n": 5.0
+      },
+      "kl_shift_teacher": {
+        "mean": 0.12759161507099867,
+        "sd": 0.018355610885534217,
+        "n": 5.0
+      },
+      "robustness_drop": {
+        "mean": 0.307675,
+        "sd": 0.003916361911902446,
+        "n": 5.0
+      },
+      "cardinal_shift_accuracy": {
+        "mean": 0.77445,
+        "sd": 0.0038057932813015463,
+        "n": 5.0
+      },
+      "diagonal_shift_accuracy": {
+        "mean": 0.54664,
+        "sd": 0.00783028176376812,
+        "n": 5.0
+      }
+    },
+    "kd_shift": {
+      "clean_accuracy": {
+        "mean": 0.96872,
+        "sd": 0.0019979989989987682,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.789735,
+        "sd": 0.01268204131340849,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.6402599999999999,
+        "sd": 0.019256765045043252,
+        "n": 5.0
+      },
+      "agreement_shift_teacher": {
+        "mean": 0.97724,
+        "sd": 0.0008792041856133291,
+        "n": 5.0
+      },
+      "kl_shift_teacher": {
+        "mean": 0.03857335248701274,
+        "sd": 0.0009861663867852053,
+        "n": 5.0
+      },
+      "robustness_drop": {
+        "mean": 0.178985,
+        "sd": 0.011666931767821383,
+        "n": 5.0
+      },
+      "cardinal_shift_accuracy": {
+        "mean": 0.86985,
+        "sd": 0.00869998204021137,
+        "n": 5.0
+      },
+      "diagonal_shift_accuracy": {
+        "mean": 0.70962,
+        "sd": 0.01728817695709989,
+        "n": 5.0
+      }
+    }
+  },
+  "teacher_aggregate": {
+    "plain": {
+      "clean_accuracy": {
+        "mean": 0.98098,
+        "sd": 0.0006140032573203547,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.7438375,
+        "sd": 0.002883831544144019,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.52672,
+        "sd": 0.01787433914862307,
+        "n": 5.0
+      }
+    },
+    "shift": {
+      "clean_accuracy": {
+        "mean": 0.98158,
+        "sd": 0.0025420464197178,
+        "n": 5.0
+      },
+      "shifted_mean_accuracy": {
+        "mean": 0.9720325,
+        "sd": 0.001257496272360285,
+        "n": 5.0
+      },
+      "shifted_worst_accuracy": {
+        "mean": 0.96462,
+        "sd": 0.0012617448236470026,
+        "n": 5.0
+      }
+    }
+  },
+  "paired_comparisons": {
+    "primary_kd_shift_vs_hard_clean": {
+      "treatment": "kd_shift",
+      "control": "hard_clean",
+      "metric": "shifted_mean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.14673749999999997,
+        0.11914999999999998,
+        0.10311250000000005,
+        0.11656250000000001,
+        0.1173249999999999
+      ],
+      "mean_difference": 0.12057749999999998,
+      "ci95": [
+        0.10077128409471917,
+        0.1403837159052808
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "kd_shift_vs_kd_plain": {
+      "treatment": "kd_shift",
+      "control": "kd_plain",
+      "metric": "shifted_mean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.15335,
+        0.132525,
+        0.10626250000000004,
+        0.12631250000000005,
+        0.12749999999999995
+      ],
+      "mean_difference": 0.12919,
+      "ci95": [
+        0.10830870188842182,
+        0.15007129811157818
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "hard_shift_vs_hard_clean": {
+      "treatment": "hard_shift",
+      "control": "hard_clean",
+      "metric": "shifted_mean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.29232499999999995,
+        0.2733,
+        0.2759125,
+        0.2812374999999999,
+        0.2814749999999999
+      ],
+      "mean_difference": 0.28084999999999993,
+      "ci95": [
+        0.27177800370276745,
+        0.2899219962972324
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "kd_shift_clean_vs_hard_clean": {
+      "treatment": "kd_shift",
+      "control": "hard_clean",
+      "metric": "clean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        -0.0010999999999999899,
+        -0.0016000000000000458,
+        -0.0030000000000000027,
+        -0.005600000000000049,
+        -0.0018999999999999018
+      ],
+      "mean_difference": -0.002639999999999998,
+      "ci95": [
+        -0.0048687667104477615,
+        -0.0004112332895522346
+      ],
+      "one_sided_exact_p": 1.0
+    },
+    "kd_plain_vs_hard_clean": {
+      "treatment": "kd_plain",
+      "control": "hard_clean",
+      "metric": "shifted_mean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        -0.006612500000000021,
+        -0.013375000000000026,
+        -0.003149999999999986,
+        -0.009750000000000036,
+        -0.010175000000000045
+      ],
+      "mean_difference": -0.008612500000000023,
+      "ci95": [
+        -0.013430904566036399,
+        -0.003794095433963647
+      ],
+      "one_sided_exact_p": 1.0
+    },
+    "kd_shift_worst_vs_hard_clean": {
+      "treatment": "kd_shift",
+      "control": "hard_clean",
+      "metric": "shifted_worst_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.23949999999999994,
+        0.1471,
+        0.14719999999999994,
+        0.17420000000000002,
+        0.20749999999999996
+      ],
+      "mean_difference": 0.18309999999999998,
+      "ci95": [
+        0.13328514602056935,
+        0.23291485397943062
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "kd_shift_cardinal_vs_hard_clean": {
+      "treatment": "kd_shift",
+      "control": "hard_clean",
+      "metric": "cardinal_shift_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.10955000000000004,
+        0.08877500000000005,
+        0.0796,
+        0.09075,
+        0.09197500000000003
+      ],
+      "mean_difference": 0.09213000000000002,
+      "ci95": [
+        0.07862080556352823,
+        0.10563919443647181
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "kd_shift_diagonal_vs_hard_clean": {
+      "treatment": "kd_shift",
+      "control": "hard_clean",
+      "metric": "diagonal_shift_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.183925,
+        0.14952500000000002,
+        0.126625,
+        0.14237500000000003,
+        0.142675
+      ],
+      "mean_difference": 0.14902500000000002,
+      "ci95": [
+        0.12265617798095639,
+        0.17539382201904363
+      ],
+      "one_sided_exact_p": 0.03125
+    }
+  },
+  "secondary_analyses": {
+    "directional_effects": {
+      "shift_ym2_xm2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_ym2_xm2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.29300000000000004,
+          0.21199999999999997,
+          0.13809999999999995,
+          0.17420000000000002,
+          0.21259999999999996
+        ],
+        "mean_difference": 0.20598,
+        "ci95": [
+          0.1344738609612405,
+          0.2774861390387595
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": -2,
+        "dx": -2,
+        "label": "UL",
+        "shift_type": "diagonal",
+        "hard_clean_mean": 0.45898,
+        "kd_shift_mean": 0.66496,
+        "hard_shift_mean": 0.935
+      },
+      "shift_ym2_xp0": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_ym2_xp0",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.11229999999999996,
+          0.07130000000000003,
+          0.05510000000000004,
+          0.06510000000000005,
+          0.08529999999999993
+        ],
+        "mean_difference": 0.07782,
+        "ci95": [
+          0.05030167568171352,
+          0.10533832431828648
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": -2,
+        "dx": 0,
+        "label": "U",
+        "shift_type": "cardinal",
+        "hard_clean_mean": 0.78272,
+        "kd_shift_mean": 0.86054,
+        "hard_shift_mean": 0.95736
+      },
+      "shift_ym2_xp2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_ym2_xp2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.12029999999999996,
+          0.1271,
+          0.06320000000000003,
+          0.10199999999999998,
+          0.1388999999999999
+        ],
+        "mean_difference": 0.11029999999999998,
+        "ci95": [
+          0.07364260729402597,
+          0.146957392705974
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": -2,
+        "dx": 2,
+        "label": "UR",
+        "shift_type": "diagonal",
+        "hard_clean_mean": 0.6574,
+        "kd_shift_mean": 0.7676999999999999,
+        "hard_shift_mean": 0.9447800000000001
+      },
+      "shift_yp0_xm2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_yp0_xm2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.15000000000000002,
+          0.10570000000000002,
+          0.08470000000000011,
+          0.11680000000000001,
+          0.127
+        ],
+        "mean_difference": 0.11684000000000003,
+        "ci95": [
+          0.08668561135340999,
+          0.14699438864659006
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": 0,
+        "dx": -2,
+        "label": "L",
+        "shift_type": "cardinal",
+        "hard_clean_mean": 0.7548,
+        "kd_shift_mean": 0.87164,
+        "hard_shift_mean": 0.9591
+      },
+      "shift_yp0_xp2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_yp0_xp2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.09450000000000003,
+          0.08660000000000001,
+          0.09640000000000004,
+          0.08839999999999992,
+          0.10329999999999995
+        ],
+        "mean_difference": 0.09383999999999999,
+        "ci95": [
+          0.08554695843917323,
+          0.10213304156082675
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": 0,
+        "dx": 2,
+        "label": "R",
+        "shift_type": "cardinal",
+        "hard_clean_mean": 0.79446,
+        "kd_shift_mean": 0.8883,
+        "hard_shift_mean": 0.95912
+      },
+      "shift_yp2_xm2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_yp2_xm2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.15190000000000003,
+          0.1189,
+          0.11949999999999994,
+          0.0696,
+          0.05480000000000007
+        ],
+        "mean_difference": 0.10294,
+        "ci95": [
+          0.05345608887671068,
+          0.15242391112328932
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": 2,
+        "dx": -2,
+        "label": "DL",
+        "shift_type": "diagonal",
+        "hard_clean_mean": 0.6414,
+        "kd_shift_mean": 0.74434,
+        "hard_shift_mean": 0.94686
+      },
+      "shift_yp2_xp0": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_yp2_xp0",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.08139999999999992,
+          0.09150000000000003,
+          0.08220000000000005,
+          0.0927,
+          0.05230000000000001
+        ],
+        "mean_difference": 0.08002000000000001,
+        "ci95": [
+          0.05973782892473295,
+          0.10030217107526707
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": 2,
+        "dx": 0,
+        "label": "D",
+        "shift_type": "cardinal",
+        "hard_clean_mean": 0.7789,
+        "kd_shift_mean": 0.85892,
+        "hard_shift_mean": 0.95848
+      },
+      "shift_yp2_xp2": {
+        "treatment": "kd_shift",
+        "control": "hard_clean",
+        "metric": "shift_yp2_xp2",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "differences": [
+          0.17049999999999993,
+          0.1401,
+          0.18570000000000003,
+          0.2237,
+          0.1644
+        ],
+        "mean_difference": 0.17687999999999998,
+        "ci95": [
+          0.13851929579991523,
+          0.21524070420008473
+        ],
+        "one_sided_exact_p": 0.03125,
+        "dy": 2,
+        "dx": 2,
+        "label": "DR",
+        "shift_type": "diagonal",
+        "hard_clean_mean": 0.48460000000000003,
+        "kd_shift_mean": 0.66148,
+        "hard_shift_mean": 0.93936
+      }
+    },
+    "teacher_shift_vs_plain": {
+      "treatment": "shift",
+      "control": "plain",
+      "metric": "shifted_mean_accuracy",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "differences": [
+        0.22963750000000005,
+        0.2301375,
+        0.23019999999999996,
+        0.22299999999999998,
+        0.22799999999999998
+      ],
+      "mean_difference": 0.22819499999999998,
+      "ci95": [
+        0.22442432804855683,
+        0.23196567195144313
+      ],
+      "one_sided_exact_p": 0.03125
+    },
+    "transfer_ratios": {
+      "direct_augmentation_gain_recovered": 0.42933060352501334,
+      "teacher_contrast_recovered": 0.5661386095225575
+    }
+  },
+  "environment": {
+    "python": "3.14.4",
+    "pytorch": "2.11.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "device": "cpu"
+  }
+}

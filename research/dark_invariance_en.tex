@@ -1,0 +1,286 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=24mm,headheight=18pt]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{24557A}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent,
+  pdftitle={Dark Invariance: Can Knowledge Distillation Transfer Translation Robustness Without Augmented Student Inputs?},
+  pdfauthor={Naoki Takata}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Dark Invariance}
+\fancyhead[R]{Naoki Takata}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.25em}
+\setlist{nosep,leftmargin=2em}
+
+\title{\bfseries Dark Invariance\\[0.4em]
+\large Can Knowledge Distillation Transfer Translation Robustness\\Without Augmented Student Inputs?}
+\author{Naoki Takata}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This study tests whether translation robustness acquired by a teacher through data augmentation can be transferred, solely through output distributions, to a compact student that never receives augmented images. We stratify MNIST into 50{,}000 training and 10{,}000 validation examples and retain the official 10{,}000-example test set. We train a plain teacher and a teacher augmented with random translations of up to two pixels. Across five random seeds, we compare four student conditions: clean inputs with hard labels, shifted inputs with hard labels, clean-input distillation from the plain teacher, and clean-input distillation from the shift-trained teacher. The primary outcome is mean accuracy over eight deterministic two-pixel translations. Distillation from the shift-trained teacher raises this accuracy from 66.92\% to 78.97\%. The paired improvement is +12.06 percentage points (95\% CI: +10.08 to +14.04; one-sided exact paired sign-flip test: $p=0.03125$), with a positive effect in all five seeds. Exploratory analyses find gains in every direction and an 18.31-point increase in worst-direction accuracy. Clean accuracy decreases by a small 0.26 points, and the distilled student's shifted accuracy remains below the 95.00\% achieved through direct student augmentation. Soft targets therefore transfer a substantial but incomplete portion of the teacher's translation robustness and do not replace direct augmentation when transformed inputs are available.
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} knowledge distillation, data augmentation, robustness, MNIST, model compression
+\end{abstract}
+
+\section{Introduction}
+
+Deep ensembles and large neural networks can achieve high predictive accuracy but impose substantial inference costs. Knowledge distillation\citep{hinton2015distilling}, building on earlier work in model compression\citep{bucilua2006model}, trains a compact student to match the predictive distribution of a larger teacher. Relative probabilities assigned to incorrect classes act as soft targets that communicate class similarity and aspects of the teacher's generalization behavior.
+
+In their MNIST experiments, \citet{hinton2015distilling} reported that a student could inherit generalization learned by a teacher from translated training images even though the transfer set contained no translations. That observation, however, was evaluated primarily through error counts on the clean test set. Translation robustness on transformed test images was not isolated as a primary outcome in a controlled comparison.
+
+Subsequent evidence cautions against treating distillation as straightforward teacher replication. \citet{cho2019efficacy} showed that a large teacher--student capacity gap can impair transfer, while \citet{stanton2021does} demonstrated that teacher fidelity and student generalization need not move together. Work on role-wise data augmentation\citep{fu2020rolewise} further suggests that the input distributions presented to teachers and students materially affect knowledge transfer.
+
+We therefore measure a specific capability induced by teacher augmentation rather than clean accuracy alone. Our research question is:
+
+\begin{quote}
+Can a teacher trained with random translations of up to two pixels transfer translation robustness to a compact student distilled only on clean images?
+\end{quote}
+
+Our primary directional hypothesis is that a student distilled from the shift-trained teacher will achieve higher mean accuracy over eight translated test sets than a student trained on clean images with hard labels alone. The study contributes (i) a capability-level evaluation rather than a clean-accuracy proxy, (ii) a plain-teacher distillation control that isolates teacher-specific information under identical student inputs, and (iii) reproducible paired and direction-wise analyses.
+
+\section{Methods}
+
+\subsection{Data and splits}
+
+We use MNIST\citep{lecun1998gradient}. The 60{,}000-example training set is divided by a fixed stratified split into 50{,}000 training and 10{,}000 validation examples. The official 10{,}000-example test set is evaluated only after epoch selection on the validation set. Inputs are normalized using the conventional MNIST mean of 0.1307 and standard deviation of 0.3081.
+
+For the primary robustness evaluation, every test image is deterministically translated according to
+\[
+(dy,dx)\in\{-2,0,+2\}^2\setminus\{(0,0)\},
+\]
+which yields eight shifted test sets. Exposed pixels are filled with the normalized value corresponding to a black pixel before normalization, and wrap-around is prohibited. The transformations fall within the teacher's augmentation range, but the transformed test images are never used for training or model selection.
+
+\subsection{Models and optimization}
+
+Experiments are implemented in PyTorch\citep{paszke2019pytorch}. The teacher is a 784--1200--1200--10 multilayer perceptron with ReLU activations and dropout 0.5, totaling 2{,}395{,}210 parameters. The student is a 784--64--64--10 multilayer perceptron with 55{,}050 parameters, or 2.30\% of the teacher. Within each seed, all four student conditions begin from identical weights.
+
+We train two teacher variants. The plain teacher sees only clean images. The shift teacher sees images independently translated at each epoch by uniformly sampled horizontal and vertical displacements of up to two pixels. Both teacher variants share their initial weights within a seed.
+
+The distillation objective is
+\begin{equation}
+L=\alpha T^2\,D_{\mathrm{KL}}\!\left(p_T^{(T)}\parallel p_S^{(T)}\right)
+ +(1-\alpha)\,\mathrm{CE}(y,p_S),
+\label{eq:kd_en}
+\end{equation}
+with temperature $T=4$ and soft-target weight $\alpha=0.9$. The $T^2$ factor preserves the approximate gradient scale as temperature changes\citep{hinton2015distilling}. Every condition uses Adam with learning rate 0.001, batch size 256, and at most 10 epochs. Before test evaluation, each model is restored to the epoch with the highest clean validation accuracy.
+
+\subsection{Experimental conditions}
+
+The four student conditions in Table~\ref{tab:conditions_en} isolate generic distillation effects from knowledge specific to the shift-trained teacher. In particular, \texttt{kd\_plain} and \texttt{kd\_shift} have identical student inputs, architectures, initial weights, and loss coefficients; only the teacher differs. \texttt{hard\_shift} is a positive control for the case in which student augmentation is directly available.
+
+\begin{table}[t]
+\centering
+\caption{Student experimental conditions.}
+\label{tab:conditions_en}
+\small
+\begin{tabular}{lll}
+\toprule
+Condition & Student inputs & Training signal \\
+\midrule
+\texttt{hard\_clean} & Clean only & Hard-label CE \\
+\texttt{hard\_shift} & Randomly shifted & Hard-label CE \\
+\texttt{kd\_plain} & Clean only & Plain teacher + hard labels \\
+\texttt{kd\_shift} & Clean only & Shift teacher + hard labels \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Outcomes and inference}
+
+The primary outcome is mean accuracy over the eight shifted test sets. Secondary outcomes are clean accuracy, worst-shift accuracy, top-1 agreement with the shift teacher, and KL divergence from the shift teacher to the student. We evaluate paired differences over five training seeds (0--4) using an exact sign-flip randomization test for the primary positive direction. The 95\% confidence interval for the mean paired effect is a $t$ interval across seed-wise differences. With five seeds, the minimum attainable one-sided exact $p$-value is $1/2^5=0.03125$. The hypothesis and primary outcome were fixed in code before aggregate reporting, but the study was not registered externally. Direction-wise, worst-direction, cardinal--diagonal, and transfer-ratio analyses are exploratory and are not interpreted as multiplicity-adjusted individual tests.
+
+\section{Results}
+
+\subsection{Teacher augmentation induces translation robustness}
+
+Table~\ref{tab:teachers_en} summarizes teacher performance. Clean accuracy is nearly identical between teachers, but the shift teacher reaches 97.20\% mean shifted accuracy, compared with 74.38\% for the plain teacher. The seed-paired teacher contrast is +22.82 points (95\% CI: +22.44 to +23.20). Any student difference is therefore difficult to attribute to teacher clean accuracy alone.
+
+\begin{table}[t]
+\centering
+\caption{Teacher test accuracy (mean $\pm$ SD, $n=5$).}
+\label{tab:teachers_en}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Teacher & Clean & Mean shifted & Worst shift \\
+\midrule
+Plain teacher & $98.10\pm0.06$ & $74.38\pm0.29$ & $52.67\pm1.79$ \\
+Shift teacher & $98.16\pm0.25$ & $\mathbf{97.20\pm0.13}$ & $\mathbf{96.46\pm0.13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Primary result: robustness transfers without augmented student inputs}
+
+Figure~\ref{fig:overview_en} and Table~\ref{tab:students_en} present student results. Although \texttt{kd\_shift} is trained exclusively on clean images, its mean shifted accuracy rises from 66.92\% for \texttt{hard\_clean} to 78.97\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{research/results/accuracy_comparison.png}
+\caption{Clean accuracy and mean accuracy over eight translations. Bars show means over five seeds; error bars show SD.}
+\label{fig:overview_en}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Student test results (mean $\pm$ SD, $n=5$). KL is measured from the shift teacher to the student.}
+\label{tab:students_en}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Condition & Clean & Mean shifted & Worst shift & KL to shift teacher \\
+\midrule
+\texttt{hard\_clean} & $\mathbf{97.14\pm0.06}$ & $66.92\pm0.56$ & $45.72\pm2.53$ & $0.1018\pm0.0107$ \\
+\texttt{hard\_shift} & $97.00\pm0.11$ & $\mathbf{95.00\pm0.29}$ & $\mathbf{93.41\pm0.51}$ & $0.0689\pm0.0057$ \\
+\texttt{kd\_plain} & $96.82\pm0.16$ & $66.05\pm0.46$ & $45.02\pm1.88$ & $0.1276\pm0.0184$ \\
+\texttt{kd\_shift} & $96.87\pm0.20$ & $\mathbf{78.97\pm1.27}$ & $\mathbf{64.03\pm1.93}$ & $\mathbf{0.0386\pm0.0010}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The seed-wise paired differences for \texttt{kd\_shift} minus \texttt{hard\_clean} are +14.67, +11.91, +10.31, +11.66, and +11.73 points. The mean effect is \textbf{+12.06 points}, with a 95\% CI of [+10.08, +14.04] and a one-sided exact $p=0.03125$. Every seed favors the hypothesized direction (Figure~\ref{fig:paired_en}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.76\linewidth]{research/results/paired_primary_outcome.png}
+\caption{Paired primary outcome by seed. Each line connects students trained from the same initialization seed.}
+\label{fig:paired_en}
+\end{figure}
+
+Table~\ref{tab:contrasts_en} decomposes the main effect by control condition. Distillation from the plain teacher is $-0.86$ points relative to \texttt{hard\_clean} and does not improve robustness. Replacing only the teacher, from plain to shift-trained, yields +12.92 points. The observed +12.06-point effect can therefore be written as the sum of a $-0.86$-point generic-distillation component and a +12.92-point teacher-specific component. With inputs, architecture, initialization, and loss coefficients held fixed, this contrast supports dependence on information induced by shift-teacher training rather than on soft targets in general.
+
+\begin{table}[t]
+\centering
+\caption{Seed-paired contrasts in mean accuracy over eight shifts. Effects are left condition minus right condition in percentage points.}
+\label{tab:contrasts_en}
+\small
+\begin{tabular}{lrr}
+\toprule
+Contrast & Mean effect & 95\% CI \\
+\midrule
+\texttt{kd\_plain} $-$ \texttt{hard\_clean} & $-0.86$ & $[-1.34,-0.38]$ \\
+\texttt{kd\_shift} $-$ \texttt{kd\_plain} & $+12.92$ & $[+10.83,+15.01]$ \\
+\texttt{kd\_shift} $-$ \texttt{hard\_clean} & $+12.06$ & $[+10.08,+14.04]$ \\
+\texttt{hard\_shift} $-$ \texttt{hard\_clean} & $+28.09$ & $[+27.18,+28.99]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Capability recovery and the clean-accuracy trade-off}
+
+Direct augmentation improves shifted accuracy by +28.09 points for \texttt{hard\_shift} relative to \texttt{hard\_clean}. Distillation recovers 42.9\% of that gain. Under a second reference, the teacher-side shift-versus-plain contrast is 22.82 points and the student-side teacher-replacement contrast is 12.92 points, a recovery of 56.6\%. Both ratios are descriptive ratios of mean contrasts rather than separate inferential statistics. Output distributions can transmit invariance, but they remain substantially less effective than direct exposure to the transformed input space.
+
+Clean accuracy for \texttt{kd\_shift} is 0.264 points below \texttt{hard\_clean} (95\% CI: $-0.487$ to $-0.041$). The robustness drop, defined as clean minus mean shifted accuracy, narrows from 30.22 to 17.90 points. Nevertheless, \texttt{hard\_shift} has higher mean clean and shifted accuracy than \texttt{kd\_shift}; the robustness improvement is neither free nor a replacement for direct augmentation.
+
+\subsection{Directional and worst-case effects}
+
+In the exploratory direction-wise analysis, \texttt{kd\_shift} exceeds \texttt{hard\_clean} in all eight directions, and each direction's seed-paired 95\% $t$ interval lies above zero (Figure~\ref{fig:directions_en}). Mean accuracy over the four cardinal shifts rises from 77.77\% to 86.99\%, a +9.21-point effect; the four diagonal shifts rise from 56.06\% to 70.96\%, a +14.90-point effect. Upper-left accuracy increases from 45.90\% to 66.50\%, and lower-right accuracy increases from 48.46\% to 66.15\%. The absolute gains are largest for the difficult diagonals. Seed-wise worst-direction accuracy also rises from 45.72\% to 64.03\%, a +18.31-point effect (95\% CI: +13.33 to +23.29).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{research/results/directional_transfer.png}
+\caption{Direction-wise paired effects for \texttt{kd\_shift} minus \texttt{hard\_clean}. Bars show mean effects over five seeds; error bars show 95\% $t$ intervals. These analyses are exploratory and unadjusted for multiplicity.}
+\label{fig:directions_en}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{research/results/translation_heatmaps.png}
+\caption{Mean accuracy by deterministic translation direction. The center cell is the clean test set.}
+\label{fig:heatmaps_en}
+\end{figure}
+
+\subsection{Teacher fidelity}
+
+On the clean test set, KL divergence from the shift teacher falls by 62.1\%, from 0.1018 for \texttt{hard\_clean} to 0.0386 for \texttt{kd\_shift}. Top-1 agreement changes only from 97.02\% to 97.72\%. Agreement saturates in this high-accuracy setting, whereas KL captures differences across the full probability distribution. The contrast reinforces prior arguments that fidelity metrics and generalization should be distinguished\citep{stanton2021does}.
+
+\FloatBarrier
+\section{Discussion}
+
+The results suggest that knowledge distillation can encode more than class similarity. A property of the teacher's output function induced by translation training appears to remain detectable in its probability distributions on clean images. \texttt{kd\_plain} decreases shifted accuracy by 0.86 points, whereas \texttt{kd\_shift} improves it by 12.06 points under the same clean student inputs. The consistency across all seeds, all directions, and the worst direction also rules out an average driven by only a few easy translations.
+
+The student never observes translated images, so it does not directly observe the teacher's invariance. One plausible mechanism is that the shift teacher produces more stable probability ratios on clean examples that vary in shape or resemble competing digits, allowing the student to approximate a locally smoother decision boundary. Augmentation can also change calibration, entropy, and margins, however, so the experiment cannot separate invariance itself from associated distributional changes. Analyses of logit geometry, input gradients, local Lipschitz behavior, and temperature-dependent calibration would be needed to identify the mechanism.
+
+Direct augmentation remains approximately 16 points better in shifted accuracy and is slightly better in mean clean accuracy. Probability distributions compress information obtained along a transformation orbit, but they are not equivalent to presenting that orbit to the student. The appropriate practical interpretation is that distillation can carry part of a teacher's robustness when the original data or augmentation pipeline is unavailable for student training.
+
+\section{Limitations}
+
+\begin{enumerate}
+  \item The experiment is limited to MNIST and multilayer perceptrons; the finding cannot be assumed to generalize to convolutional networks or natural images.
+  \item Test shifts are two pixels and lie within the teacher's augmentation support. Extrapolation to larger or qualitatively different transformations is not evaluated.
+  \item Temperature, soft-target weight, and the teacher--student capacity ratio are fixed, leaving their interactions untested.
+  \item Five seeds provide coarse resolution for an exact test and make the normal approximation behind the $t$ interval uncertain.
+  \item A single validation split and test set are shared across seeds, making seed the inferential unit. Training randomness is represented, but data-partition and population-sampling uncertainty are not.
+  \item Epoch selection uses clean validation accuracy rather than a robustness metric. This avoids test leakage but may be conservative for shift-aware conditions.
+  \item The study was not externally preregistered; direction-wise and transfer-ratio analyses were added as exploratory analyses after aggregation.
+  \item Teacher calibration and logit geometry were not measured, so the transfer mechanism is not identified.
+\end{enumerate}
+
+\section{Conclusion}
+
+The primary hypothesis is supported within the scope of this paired five-seed experiment. Distillation from a translation-trained teacher improves mean accuracy over eight shifts by 12.06 points and worst-direction accuracy by 18.31 points without presenting the student with a single augmented image. Plain-teacher distillation does not improve robustness, and the effect has the same direction in all five seeds and all eight translations. The evidence therefore supports transfer, through soft targets, of information related to the capability induced by teacher augmentation.
+
+The transfer nevertheless captures only 42.9\% of the benefit of direct student augmentation and incurs a 0.26-point clean-accuracy cost. Knowledge distillation should therefore be viewed as a means of carrying part of a teacher's robustness when the transformation pipeline is inaccessible, not as a replacement for augmentation when transformed inputs can be used directly.
+
+\section*{Data and code availability}
+
+The experiment code, run-level data, directional effects, aggregate statistics, and figures are available at \url{https://github.com/nktkt/mnist-knowledge-distillation}. The complete study is reproduced from the repository root with \texttt{python3 -m research.experiment --device cpu}. Reported results were reproduced on a macOS CPU with Python 3.14.4 and PyTorch 2.11.0.
+
+\appendix
+\section{Primary outcome by seed}
+
+\begin{table}[H]
+\centering
+\caption{Mean shifted accuracy and paired effects in percentage points.}
+\begin{tabular}{rrrr}
+\toprule
+Seed & \texttt{hard\_clean} & \texttt{kd\_shift} & Difference \\
+\midrule
+0 & 66.04 & 80.72 & +14.67 \\
+1 & 67.59 & 79.51 & +11.91 \\
+2 & 66.95 & 77.26 & +10.31 \\
+3 & 67.04 & 78.69 & +11.66 \\
+4 & 66.96 & 78.69 & +11.73 \\
+\midrule
+Mean & 66.92 & 78.97 & +12.06 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{research/references}
+
+\end{document}

@@ -1,0 +1,295 @@
+\documentclass[a4paper,11pt]{ltjsarticle}
+
+\usepackage[haranoaji]{luatexja-preset}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=24mm,headheight=18pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{24557A}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent,
+  pdftitle={Dark Invariance: 知識蒸留は拡張例を見ない生徒へ平行移動頑健性を転写できるか},
+  pdfauthor={Naoki Takata}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Dark Invariance}
+\fancyhead[R]{Naoki Takata}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+\fancypagestyle{plainhead}{
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.25em}
+\setlist{nosep,leftmargin=2em}
+
+\title{\bfseries Dark Invariance\\[0.4em]
+\large 知識蒸留は拡張例を見ない生徒へ\\平行移動頑健性を転写できるか}
+\author{Naoki Takata}
+\date{2026年7月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本研究は、データ拡張によって教師が獲得した平行移動頑健性が、拡張画像を一度も入力されない小型生徒へ、出力確率分布だけを通じて転写されるかを検証する。MNISTを層化して50{,}000件の学習、10{,}000件の検証、公式10{,}000件のテストに分け、通常教師と最大2ピクセルのランダム平行移動で学習した教師を用意した。生徒について、clean画像とhard labels、shift画像とhard labels、clean画像と通常教師の蒸留、clean画像とshift教師の蒸留、という4条件を5つの乱数seedで比較した。主評価である8方向の固定2ピクセル平行移動に対する平均精度は、通常生徒の66.92\%からshift教師による蒸留で78.97\%へ上昇した。対応差は+12.06 percentage points（95\% CI: +10.08--+14.04、片側exact paired sign-flip test: $p=0.03125$）で、全5 seedにおいて同じ方向だった。探索的分析では8方向すべてで正の改善があり、最悪方向の精度も+18.31 points上昇した。一方、clean精度には0.26 pointsの小さな低下があり、直接データ拡張した生徒の95.00\%には及ばなかった。soft targetsは教師の平行移動頑健性を明確に転写するが、その転写は部分的であり、利用可能な直接データ拡張を置き換えない。
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} 知識蒸留、データ拡張、頑健性、MNIST、モデル圧縮
+\end{abstract}
+
+\section{はじめに}
+
+複数モデルのアンサンブルや大規模ニューラルネットワークは高精度を達成できるが、推論コストが高い。モデル圧縮\citep{bucilua2006model}を発展させた知識蒸留\citep{hinton2015distilling}は、大きな教師モデルの確率分布を小さな生徒モデルへ学習させることで、推論時のモデルを軽量化する。教師が正解以外のクラスへ割り当てる相対確率は、クラス間の類似構造と教師の汎化の仕方を伝えるsoft targetsとして働く。
+
+\citet{hinton2015distilling}はMNIST実験で、平行移動された画像から教師が学んだ汎化能力が、平行移動を含まないtransfer setからも生徒へ移ると報告した。しかし、その報告は主にclean testの誤分類数を扱い、平行移動test画像上の頑健性を独立の主評価として測った対照実験ではない。
+
+知識蒸留は常に単純な教師の複製として機能するわけではない。\citet{cho2019efficacy}は教師と生徒の容量差が転写を難しくし得ることを示し、\citet{stanton2021does}は教師への忠実度と生徒の汎化性能が必ずしも一致しないことを報告した。さらに、教師と生徒に異なる役割のデータ拡張を与える研究\citep{fu2020rolewise}は、入力分布と蒸留の相互作用が重要であることを示唆する。
+
+本研究は、一般的なclean精度だけでなく、教師がデータ拡張で獲得した特定能力、すなわち平行移動頑健性を直接測る。研究質問は次の通りである。
+
+\begin{quote}
+最大2ピクセルのランダム平行移動で学習した教師は、clean画像だけで蒸留される小型生徒へ、平行移動頑健性を転写できるか。
+\end{quote}
+
+主たる方向仮説は、shift教師から蒸留した生徒の8方向平均shifted精度が、clean画像とhard labelsだけで学習した生徒より高い、である。本研究の貢献は、(i) clean精度ではなく転写対象の能力を直接測ること、(ii) 同一入力のplain teacher蒸留を対照に教師固有効果を分離すること、(iii) seed対応比較と方向別解析を再現可能な形で公開すること、の3点である。
+
+\section{方法}
+
+\subsection{データと分割}
+
+MNIST\citep{lecun1998gradient}のtrain 60{,}000件を、ラベル比率を保った固定分割によりtrain 50{,}000件とvalidation 10{,}000件へ分けた。公式test 10{,}000件は、validationによるepoch選択後に一度だけ評価した。入力は標準的なMNIST平均0.1307、標準偏差0.3081で正規化した。
+
+主評価用に、各test画像を
+\[
+(dy,dx)\in\{-2,0,+2\}^2\setminus\{(0,0)\}
+\]
+の8方向へ固定移動した。移動後の余白は正規化前の画素値0に対応する値で埋め、画像端から反対側へのwrap-aroundを禁止した。評価変換は教師の拡張範囲内だが、評価画像自体は学習に使用していない。
+
+\subsection{モデルと学習}
+
+実装にはPyTorch\citep{paszke2019pytorch}を用いた。教師は784--1200--1200--10の多層パーセプトロンで、ReLUとdropout 0.5を使用し、2{,}395{,}210パラメータを持つ。生徒は784--64--64--10で、55{,}050パラメータ、すなわち教師の2.30\%である。各seed内では4条件の生徒を同じ初期重みから開始した。
+
+教師はclean画像のみで学習するplain teacherと、各epochで上下左右に最大2ピクセルを一様ランダム移動した画像で学習するshift teacherの2種類とした。両教師は同一seed内で同じ初期重みを用いた。
+
+蒸留損失は
+\begin{equation}
+L=\alpha T^2\,D_{\mathrm{KL}}\!\left(p_T^{(T)}\parallel p_S^{(T)}\right)
+ +(1-\alpha)\,\mathrm{CE}(y,p_S),
+\label{eq:kd}
+\end{equation}
+とした。温度$T=4$、soft-target損失の重み$\alpha=0.9$である。$T^2$は温度変更に伴う勾配スケールを補正する\citep{hinton2015distilling}。全条件でAdam、学習率0.001、batch size 256、最大10 epochを使用した。各モデルはclean validation精度が最高のepochへ復元してからtest評価した。
+
+\subsection{実験条件}
+
+表\ref{tab:conditions}の4条件により、一般的な蒸留効果とshift教師固有の知識を分離した。特に\texttt{kd\_plain}と\texttt{kd\_shift}は、生徒の構造、初期値、入力画像、損失係数が同一で、教師だけが異なる。\texttt{hard\_shift}は、生徒自身が拡張画像を利用できる場合の正の対照群である。
+
+\begin{table}[t]
+\centering
+\caption{生徒の実験条件。}
+\label{tab:conditions}
+\small
+\begin{tabular}{lll}
+\toprule
+条件 & 生徒への入力 & 学習信号 \\
+\midrule
+\texttt{hard\_clean} & cleanのみ & hard-label CE \\
+\texttt{hard\_shift} & ランダムshift & hard-label CE \\
+\texttt{kd\_plain} & cleanのみ & plain teacher + hard labels \\
+\texttt{kd\_shift} & cleanのみ & shift teacher + hard labels \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{評価と推測統計}
+
+主評価は8方向のshifted test精度の平均である。副評価はclean精度、8方向中の最低精度、shift teacherとのtop-1予測一致率、shift teacherから生徒へのKL divergenceとした。5 seed（0--4）の対応差について、正方向を仮説とするexact sign-flip randomization testを用いた。平均差の95\% CIはseed間の対応差に対する$t$区間である。5 seedでは片側exact testの最小$p$値は$1/2^5=0.03125$である。主仮説と主評価は集計結果の記述前にコード上で固定したが、外部レジストリへの事前登録は行っていない。方向別、最悪方向、cardinal--diagonal分解、転写率は探索的分析であり、多重性調整した個別検定としては解釈しない。
+
+\section{結果}
+
+\subsection{教師は平行移動頑健性を獲得した}
+
+表\ref{tab:teachers}に教師の結果を示す。両教師のclean精度はほぼ同じだが、shift teacherの8方向平均精度は97.20\%で、plain teacherの74.38\%を大きく上回った。seed対応の教師差は+22.82 points（95\% CI: +22.44--+23.20）である。このため、生徒差を教師のclean精度差だけでは説明しにくい。
+
+\begin{table}[t]
+\centering
+\caption{教師のtest精度（mean $\pm$ SD, $n=5$）。}
+\label{tab:teachers}
+\small
+\begin{tabular}{lrrr}
+\toprule
+教師 & Clean & Mean shifted & Worst shift \\
+\midrule
+Plain teacher & $98.10\pm0.06$ & $74.38\pm0.29$ & $52.67\pm1.79$ \\
+Shift teacher & $98.16\pm0.25$ & $\mathbf{97.20\pm0.13}$ & $\mathbf{96.46\pm0.13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{主結果: 頑健性は拡張例なしでも転写された}
+
+図\ref{fig:overview}と表\ref{tab:students}に生徒の結果を示す。\texttt{kd\_shift}はclean画像だけで学習したにもかかわらず、mean shifted精度が\texttt{hard\_clean}の66.92\%から78.97\%へ上昇した。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{research/results/accuracy_comparison.png}
+\caption{条件別のclean精度と8方向平均shifted精度。棒は5 seedの平均、error barはSD。}
+\label{fig:overview}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{生徒のtest結果（mean $\pm$ SD, $n=5$）。KLはshift teacherから生徒への値。}
+\label{tab:students}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+条件 & Clean & Mean shifted & Worst shift & KL to shift teacher \\
+\midrule
+\texttt{hard\_clean} & $\mathbf{97.14\pm0.06}$ & $66.92\pm0.56$ & $45.72\pm2.53$ & $0.1018\pm0.0107$ \\
+\texttt{hard\_shift} & $97.00\pm0.11$ & $\mathbf{95.00\pm0.29}$ & $\mathbf{93.41\pm0.51}$ & $0.0689\pm0.0057$ \\
+\texttt{kd\_plain} & $96.82\pm0.16$ & $66.05\pm0.46$ & $45.02\pm1.88$ & $0.1276\pm0.0184$ \\
+\texttt{kd\_shift} & $96.87\pm0.20$ & $\mathbf{78.97\pm1.27}$ & $\mathbf{64.03\pm1.93}$ & $\mathbf{0.0386\pm0.0010}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+seedごとの\texttt{kd\_shift} $-$ \texttt{hard\_clean}の対応差は、+14.67、+11.91、+10.31、+11.66、+11.73 pointsだった。平均差は\textbf{+12.06 points}、95\% CIは[+10.08, +14.04]、片側exact $p=0.03125$であり、全seedが仮説方向を示した（図\ref{fig:paired}）。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.76\linewidth]{research/results/paired_primary_outcome.png}
+\caption{主評価のseed別対応比較。各線は同一seedの通常生徒とshift教師蒸留生徒を結ぶ。}
+\label{fig:paired}
+\end{figure}
+
+表\ref{tab:contrasts}は主効果を対照群ごとに分解する。通常教師からの蒸留は\texttt{hard\_clean}に対して$-0.86$ pointsで、頑健性を改善しなかった。一方、教師だけをplainからshiftへ置き換える\texttt{kd\_shift} $-$ \texttt{kd\_plain}は+12.92 pointsだった。したがって、観測された+12.06 pointsは、一般的な蒸留成分$-0.86$と教師固有成分+12.92の和として記述できる。入力、構造、初期値、損失係数を固定したこの差分は、改善がsoft targets一般ではなくshift teacher由来の情報に依存することを支持する。
+
+\begin{table}[t]
+\centering
+\caption{8方向平均shifted精度のseed対応コントラスト。差は左条件から右条件を引いたpercentage points。}
+\label{tab:contrasts}
+\small
+\begin{tabular}{lrr}
+\toprule
+コントラスト & 平均差 & 95\% CI \\
+\midrule
+\texttt{kd\_plain} $-$ \texttt{hard\_clean} & $-0.86$ & $[-1.34,-0.38]$ \\
+\texttt{kd\_shift} $-$ \texttt{kd\_plain} & $+12.92$ & $[+10.83,+15.01]$ \\
+\texttt{kd\_shift} $-$ \texttt{hard\_clean} & $+12.06$ & $[+10.08,+14.04]$ \\
+\texttt{hard\_shift} $-$ \texttt{hard\_clean} & $+28.09$ & $[+27.18,+28.99]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{能力差の回収率とclean精度のtrade-off}
+
+直接拡張の改善\texttt{hard\_shift} $-$ \texttt{hard\_clean}は+28.09 pointsであり、蒸留はその42.9\%を回収した。別の基準として、教師側のshift-vs-plain差22.82 pointsに対し、生徒側の教師置換差は12.92 pointsで、その56.6\%だった。いずれも平均コントラストの比による記述的指標であり、独立した推測統計ではない。教師の出力分布だけでも不変性は移るが、入力空間の変化を直接経験する方が大幅に有効だった。
+
+\texttt{kd\_shift}のclean精度は\texttt{hard\_clean}より0.264 points低かった（95\% CI: $-0.487$--$-0.041$）。cleanとmean shiftedの差で定義するrobustness dropは30.22 pointsから17.90 pointsへ縮小した。ただし、平均値では\texttt{hard\_shift}がclean精度、shifted精度の双方で\texttt{kd\_shift}を上回り、頑健性が無償で得られたとも直接拡張を代替したとも言えない。
+
+\subsection{方向別効果と最悪方向}
+
+探索的な方向別解析では8方向すべてで\texttt{kd\_shift}が\texttt{hard\_clean}を上回り、各方向のseed対応95\% $t$区間も0を上回った（図\ref{fig:directions}）。cardinal 4方向の平均は77.77\%から86.99\%へ+9.21 points、diagonal 4方向は56.06\%から70.96\%へ+14.90 points上昇した。左上は45.90\%から66.50\%、右下は48.46\%から66.15\%で、難しい対角方向ほど絶対改善が大きかった。さらに、seedごとの最悪方向精度は平均45.72\%から64.03\%へ+18.31 points（95\% CI: +13.33--+23.29）改善した。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{research/results/directional_transfer.png}
+\caption{\texttt{kd\_shift} $-$ \texttt{hard\_clean}の方向別対応効果。棒は5 seedの平均差、error barは95\% $t$区間。方向別解析は探索的で、多重性調整を行っていない。}
+\label{fig:directions}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{research/results/translation_heatmaps.png}
+\caption{固定平行移動方向別の平均精度。中央セルはclean test。}
+\label{fig:heatmaps}
+\end{figure}
+
+\subsection{教師への忠実度}
+
+clean test上のshift teacherへのKLは、\texttt{hard\_clean}の0.1018から\texttt{kd\_shift}の0.0386へ62.1\%低下した。一方、top-1一致率は97.02\%から97.72\%への小幅な変化に留まった。高精度分類ではtop-1一致率が飽和しやすく、確率分布全体を測るKLの方がsoft targetsの転写を捉えている。この結果は、忠実度の指標と汎化を区別すべきだという先行研究\citep{stanton2021does}とも整合する。
+
+\FloatBarrier
+\section{考察}
+
+本結果は、知識蒸留がクラス類似度だけでなく、教師が入力変換に対して形成した出力関数の性質を、clean入力上の確率分布へ符号化し得ることを示唆する。\texttt{kd\_plain}が0.86 points低下した一方、同じclean入力で\texttt{kd\_shift}だけが12.06 points改善したことは、soft targetsなら何でも同じ正則化になる、という説明に反する。全seed・全方向・最悪方向で整合する改善は、平均だけが少数方向に引かれた結果でもない。
+
+ただし、生徒はshift画像を入力されていないため、教師の不変性を直接観察したわけではない。考えられる機序は、shift teacherがclean画像に対しても、数字の形状変動や紛らわしいクラスに関する安定した確率比を出し、その局所的な決定境界を生徒が近似した、というものである。一方、拡張は教師の校正、entropy、marginなども同時に変え得るため、本実験だけでは「不変性そのもの」とそれに付随する出力分布変化を分離できない。logit geometry、入力勾配、局所Lipschitz性、温度別校正の解析が機序同定に必要である。
+
+直接拡張が依然として約16 points優れ、平均clean精度でもわずかに高いことは重要である。出力分布は入力変換で得られる情報を圧縮して伝えるが、変換軌道そのものを提示するのと同等ではない。元データや拡張パイプラインを生徒学習で利用できない場合に、蒸留が教師の頑健性を部分的に運ぶ手段として有効だと解釈すべきである。
+
+\section{限界}
+
+\begin{enumerate}
+  \item MNISTとMLPのみの結果であり、CNNや自然画像へそのまま一般化できない。
+  \item 評価shiftは教師の拡張範囲内の2ピクセルであり、より大きな変換への外挿は測っていない。
+  \item $T=4$、$\alpha=0.9$、1組の容量比に固定しており、容量差と温度の交互作用は未検証である。
+  \item 5 seedではexact testの統計的解像度が粗く、$t$区間の正規近似も不確かである。
+  \item 1つの固定validation splitとtest setを共有しており、推測の単位はseedである。学習乱数は反映するが、データ分割や母集団標本の不確実性は含めていない。
+  \item best epochはclean validationで選択したため、shift条件の頑健性を直接最適化する選択ではない。
+  \item 外部事前登録を行っておらず、方向別・回収率解析は結果集計後の探索的分析である。
+  \item 教師の校正やlogit geometryを測っていないため、転写の機序は同定できない。
+\end{enumerate}
+
+\section{結論}
+
+主仮説は本実験の範囲で支持された。平行移動teacherからの知識蒸留は、生徒に拡張画像を一枚も見せず、8方向平均shifted精度を12.06 points、最悪方向精度を18.31 points改善した。通常teacherからの蒸留では改善せず、効果は全5 seedと8方向すべてで同じ向きだった。したがって、教師がデータ拡張で獲得した能力に関係する情報がsoft targetsを介して転写されたと解釈できる。
+
+ただし、転写できたのは直接拡張の利益の42.9\%であり、clean精度に0.26 pointsの小さな代償があった。実務上、蒸留は利用可能なデータ拡張を置き換える技術ではなく、元の変換パイプラインを生徒学習に使えない状況で教師の頑健性の一部を運ぶ手段である。
+
+\section*{データとコードの公開}
+
+実験コード、個別run、集計結果、図は以下のリポジトリで公開する。
+\begin{center}
+\small\url{https://github.com/nktkt/mnist-knowledge-distillation}
+\end{center}
+完全実験はリポジトリルートから\texttt{python3 -m research.experiment --device cpu}で再実行できる。個別run、方向別効果、集計JSONを同時に生成する。掲載結果はmacOSのCPU、Python 3.14.4、PyTorch 2.11.0で再現した。
+
+\appendix
+\section{seed別の主評価}
+
+\begin{table}[H]
+\centering
+\caption{8方向平均shifted精度と対応差（percentage points）。}
+\begin{tabular}{rrrr}
+\toprule
+Seed & \texttt{hard\_clean} & \texttt{kd\_shift} & 差 \\
+\midrule
+0 & 66.04 & 80.72 & +14.67 \\
+1 & 67.59 & 79.51 & +11.91 \\
+2 & 66.95 & 77.26 & +10.31 \\
+3 & 67.04 & 78.69 & +11.66 \\
+4 & 66.96 & 78.69 & +11.73 \\
+\midrule
+平均 & 66.92 & 78.97 & +12.06 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{research/references}
+
+\end{document}
