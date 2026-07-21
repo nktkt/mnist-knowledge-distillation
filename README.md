@@ -74,3 +74,22 @@ python3 -m unittest -v
 ```
 
 これは論文の主要手法を理解・実験するための再実装です。論文のMNIST実験にある画像の平行移動、weight constraint、細かな学習設定までは完全再現していないため、論文掲載値との完全一致を目的にはしていません。
+
+## 発展研究：Dark Invariance
+
+`research/` には「平行移動を学んだ教師の頑健性が、拡張画像を見ない生徒へsoft targetsだけで移るか」を検証する5 seedの対照実験があります。
+
+```bash
+python3 -m research.experiment --quick  # パイプライン確認
+python3 -m research.experiment --device cpu  # 完全な研究実験
+```
+
+研究設計、結果、統計検定、限界は [`research/REPORT.md`](research/REPORT.md) を参照してください。
+
+日本語・英語のLaTeX論文は次のコマンドで生成できます。
+
+```bash
+make papers
+```
+
+完成PDFは `output/pdf/dark_invariance_ja.pdf` と `output/pdf/dark_invariance_en.pdf` に出力されます。著者名は **Naoki Takata** です。

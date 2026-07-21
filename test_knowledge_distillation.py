@@ -4,9 +4,12 @@ import torch
 
 from knowledge_distillation import (
     DistillationConfig,
+    FixedShiftDataset,
     MLP,
+    MNIST_BACKGROUND,
     RandomShiftDataset,
     distillation_loss,
+    shift_image,
 )
 
 
@@ -53,6 +56,22 @@ class DistillationTests(unittest.TestCase):
         self.assertEqual(shifted.shape, image.shape)
         self.assertEqual(label.item(), 7)
         self.assertLessEqual(shifted.sum().item(), image.sum().item())
+
+    def test_shift_uses_normalized_black_and_does_not_wrap(self) -> None:
+        image = torch.full((1, 4, 4), MNIST_BACKGROUND)
+        image[0, 0, 0] = 1.0
+        shifted = shift_image(image, dy=1, dx=1)
+        self.assertEqual(shifted[0, 1, 1].item(), 1.0)
+        self.assertAlmostEqual(shifted[0, 0, 0].item(), MNIST_BACKGROUND)
+        self.assertAlmostEqual(shifted[0, 3, 3].item(), MNIST_BACKGROUND)
+
+    def test_fixed_shift_dataset_is_deterministic(self) -> None:
+        image = torch.arange(16, dtype=torch.float32).reshape(1, 4, 4)
+        dataset = FixedShiftDataset([(image, torch.tensor(3))], dy=0, dx=-1)
+        first, first_label = dataset[0]
+        second, second_label = dataset[0]
+        self.assertTrue(torch.equal(first, second))
+        self.assertEqual(first_label.item(), second_label.item())
 
 
 if __name__ == "__main__":
